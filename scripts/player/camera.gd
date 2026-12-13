@@ -10,8 +10,8 @@ func _ready():
 func _unhandled_input(event: InputEvent) -> void:
 	if Input.get_mouse_mode() == Input.MOUSE_MODE_CAPTURED:
 		if event is InputEventMouseMotion:
-			rotate_y(-event.relative.x * sens)
-			camera.rotate_x(-event.relative.y * sens)
+			rotate_y(-event.screen_relative.x * sens)
+			camera.rotate_x(-event.screen_relative.y * sens)
 			camera.rotation.x = clamp(camera.rotation.x, deg_to_rad(-60), deg_to_rad(60))
 
 func _input(_event: InputEvent) -> void:

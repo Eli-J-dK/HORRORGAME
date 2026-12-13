@@ -1,85 +1,73 @@
 extends CharacterBody3D
 
-@onready var neck := $neck
-@onready var stam_timer := $neck/stam_regen_timer
+@onready var neck := $collision/neck
 
-@export var SPEED: float
+var gravity : float = 9.8
+
+@export_category("movement variables")
+
+@export var deccel : float
+
+@export var base_speed : float
+@export var crouch_speed : float
 @export var sprint_speed : float
-@export var JUMP_VELOCITY: float
-@export var slowdown : float
-var can_sprint : bool
 
-var max_stam : float = 100.0
-var current_stam : float
-@export var stam_gen : float
-@export var jump_stam : float
-var can_regen : bool = false
+var prev_state : int = 0
 
-var current_stam_state : int
-var new_stam_state : int
+var accelerate : bool = false
+var deccelerate : bool = false
 
 func _ready() -> void:
-	current_stam = max_stam
-	stam_timer.timeout.connect(_on_stam_regen_timer_timeout)
-	current_stam_state = 0
-	
-func _on_stam_regen_timer_timeout() -> void:
-	can_regen = true
+	pass
 
-func _physics_process(delta: float) -> void:
-	
-	if current_stam <= 0:
-		can_sprint = false
-	elif current_stam >= 20:
-		can_sprint = true
-	
+func _gravity(delta : float) -> void:
 	if not is_on_floor():
-		velocity += get_gravity() * delta
-	
-	if is_on_floor() and current_stam >= 20 and Input.is_action_just_pressed("jump"):
-		velocity.y = JUMP_VELOCITY
-		current_stam -= jump_stam
-		stam_timer.stop()
-		stam_timer.start()
-		new_stam_state = 1
-		can_regen = false
-		
-	var input_dir := Input.get_vector("move_left" , "move_right" , "move_forward" , "move_backward")
-	var direction = (neck.transform.basis * Vector3(input_dir.x , 0.0 , input_dir.y)).normalized()
-	
-	
-	if direction:
-		if Input.is_action_pressed("sprint") and can_sprint and is_on_floor():
-			velocity.x = direction.x * sprint_speed
-			velocity.z = direction.z * sprint_speed
-			
-			stam_timer.stop()
-			can_regen = false
-			current_stam -= stam_gen * delta
-			
-			new_stam_state = 1
-			
-		elif is_on_floor():
-			velocity.x = direction.x * SPEED
-			velocity.z = direction.z * SPEED
-			
-			new_stam_state = 0
-		else:
-			velocity.x = move_toward(velocity.x , direction.x * SPEED * 0.5 , slowdown)
-			velocity.z = move_toward(velocity.z , direction.z * SPEED * 0.5 , slowdown)
+		velocity.y -= gravity * delta
+
+
+func move_state(dir : Vector3) -> int:
+	if dir && Input.is_action_pressed("crouch"):
+		return 2
+	elif dir && Input.is_action_pressed("sprint"):
+		return 3
+	elif dir:
+		return 1
 	else:
-		velocity.x = move_toward(velocity.x , 0 , slowdown)
-		velocity.z = move_toward(velocity.z , 0 , slowdown)
-		
-		new_stam_state = 0
-		
-	if current_stam_state != new_stam_state:
-		current_stam_state = new_stam_state
-		stam_timer.start()
+		return 0
+
+func _movement(dir : Vector3 , state : int , _delta : float) -> void:
+	if prev_state != state:
+		if prev_state > state:
+			deccelerate = true
+			accelerate = false
+		elif prev_state < state:
+			accelerate = true
+			deccelerate = false
+		prev_state = state
 	
-	if can_regen and current_stam < max_stam:
-		current_stam += stam_gen * delta
+	match state:
+		1:
+			velocity.x = dir.x * base_speed
+			velocity.z = dir.z * base_speed
+		2:
+			velocity.x = dir.x * crouch_speed
+			velocity.z = dir.z * crouch_speed
+		3:
+			velocity.x = dir.x * sprint_speed
+			velocity.z = dir.z * sprint_speed
+		0:
+			velocity.x = move_toward(velocity.x , 0 , deccel)
+			velocity.z = move_toward(velocity.z , 0 , deccel)
 	
-	print(current_stam)
+	
 	
 	move_and_slide()
+
+
+func _physics_process(delta : float) -> void:
+	var input_dir := Input.get_vector("move_left" , "move_right" , "move_forward" , "move_backward")
+	var dir = (neck.transform.basis * Vector3(input_dir.x , 0.0 , input_dir.y)).normalized()
+	
+	_gravity(delta)
+	var state : int = move_state(dir)
+	_movement(dir , state , delta)
