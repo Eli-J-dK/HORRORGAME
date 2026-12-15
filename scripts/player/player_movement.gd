@@ -16,12 +16,12 @@ var deccelerate : bool = false
 @export var deccel : float
 @export var accel : float
 
+var target_speed : float
 @export var base_speed : float
 @export var crouch_speed : float
 @export var sprint_speed : float
 
 var prev_state : int = 0
-
 
 func _ready() -> void:
 	pass
@@ -31,16 +31,27 @@ func _gravity(delta : float) -> void:
 		velocity.y -= gravity * delta
 
 
-func move_state(dir : Vector3) -> int:
+func move_state(dir : Vector3 , delta : float) -> int:
 	if dir && Input.is_action_pressed("crouch"):
+		collision.shape.height = lerpf(collision.shape.height , 1 , 50 * delta)
+		
+		
 		return 2
 	elif Input.is_action_pressed("crouch"):
+		collision.shape.height = lerpf(collision.shape.height , 1 , 50 * delta)
+		
 		return 2
 	elif dir && Input.is_action_pressed("sprint"):
+		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		
 		return 3
 	elif dir:
+		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		
 		return 1
 	else:
+		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		
 		return 0
 
 func _movement(dir : Vector3 , state : int , delta : float) -> void:
@@ -57,35 +68,26 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 		1:
 			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
 			
-			if accelerate:
-				velocity.x = move_toward(velocity.x , base_speed * dir.x , accel)
-				velocity.z = move_toward(velocity.z , base_speed * dir.z , accel)
-			elif deccelerate:
-				velocity.x = move_toward(velocity.x , base_speed * dir.x , deccel)
-				velocity.z = move_toward(velocity.z , base_speed * dir.z , deccel)
+			target_speed = base_speed
 		2:
 			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
 			
-			if accelerate:
-				velocity.x = move_toward(velocity.x , crouch_speed * dir.x , accel)
-				velocity.z = move_toward(velocity.z , crouch_speed * dir.z , accel)
-			elif deccelerate:
-				velocity.x = move_toward(velocity.x , crouch_speed * dir.x , deccel)
-				velocity.z = move_toward(velocity.z , crouch_speed * dir.z , deccel)
+			target_speed = crouch_speed
 		3:
-			cam.fov = lerp(cam.fov , 8.0 , fov_change * delta)
+			cam.fov = lerp(cam.fov , 85.0 , fov_change * delta)
 			
-			if accelerate:
-				velocity.x = move_toward(velocity.x , sprint_speed * dir.x , accel)
-				velocity.z = move_toward(velocity.z , sprint_speed * dir.z , accel)
-			elif deccelerate:
-				velocity.x = move_toward(velocity.x , sprint_speed , deccel)
-				velocity.z = move_toward(velocity.z , sprint_speed , deccel)
+			target_speed = sprint_speed
 		0:
 			cam.fov = lerp(cam.fov , 75.0 , fov_change * delta)
 			
-			velocity.x = move_toward(velocity.x , 0 , deccel)
-			velocity.z = move_toward(velocity.z , 0 , deccel)
+			target_speed = 0
+	
+	if accelerate:
+		velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
+		velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
+	elif deccelerate:
+		velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
+		velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
 	
 	move_and_slide()
 
@@ -95,5 +97,5 @@ func _physics_process(delta : float) -> void:
 	var dir = (neck.transform.basis * Vector3(input_dir.x , 0.0 , input_dir.y)).normalized()
 	
 	_gravity(delta)
-	var state : int = move_state(dir)
+	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
