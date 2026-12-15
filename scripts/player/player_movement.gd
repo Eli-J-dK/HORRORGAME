@@ -3,16 +3,18 @@ extends CharacterBody3D
 @onready var neck := $neck
 @onready var cam := $neck/camera
 @onready var collision := $collision
+@onready var sprite := $collision/sprite
 
 var gravity : float = 9.8
 
 @export var fov_change : float
 
-@export_category("movement variables")
+
+@export var weight : float
+
 
 var accelerate : bool = false
 var deccelerate : bool = false
-
 @export var deccel : float
 @export var accel : float
 
@@ -21,7 +23,15 @@ var target_speed : float
 @export var crouch_speed : float
 @export var sprint_speed : float
 
+@export var stand_height : float
+@export var crouch_height : float
+
+var crouching : bool
+var target_height : float
+
 var prev_state : int = 0
+
+
 
 func _ready() -> void:
 	pass
@@ -31,30 +41,50 @@ func _gravity(delta : float) -> void:
 		velocity.y -= gravity * delta
 
 
-func move_state(dir : Vector3 , delta : float) -> int:
+func set_height(delta : float) -> void:
+	if crouching:
+		target_height = crouch_height
+	else:
+		target_height = stand_height
+	
+	var shape := collision.shape as CapsuleShape3D
+	shape.height = lerpf(shape.height , target_height , 10 * delta)
+	sprite.mesh.height = shape.height
+	neck.position.y = shape.height - 1.01
+	
+	collision.position.y = shape.height / 2.0
+
+
+func move_state(dir : Vector3 , _delta : float) -> int:
 	if dir && Input.is_action_pressed("crouch"):
-		collision.shape.height = lerpf(collision.shape.height , 1 , 50 * delta)
+		crouching = true
 		
-		
+		set_height(_delta)
 		return 2
 	elif Input.is_action_pressed("crouch"):
-		collision.shape.height = lerpf(collision.shape.height , 1 , 50 * delta)
+		crouching = true
 		
+		set_height(_delta)
 		return 2
 	elif dir && Input.is_action_pressed("sprint"):
-		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		crouching = false
 		
+		set_height(_delta)
 		return 3
 	elif dir:
-		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		crouching = false
 		
+		set_height(_delta)
 		return 1
 	else:
-		collision.shape.height = lerpf(collision.shape.height , 2 , 50 * delta)
+		crouching = false
 		
+		set_height(_delta)
 		return 0
 
+
 func _movement(dir : Vector3 , state : int , delta : float) -> void:
+	
 	if prev_state != state:
 		if prev_state > state:
 			deccelerate = true
@@ -68,15 +98,15 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 		1:
 			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
 			
-			target_speed = base_speed
+			target_speed = base_speed * (1 - weight/100)
 		2:
 			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
 			
-			target_speed = crouch_speed
+			target_speed = crouch_speed * (1 - weight/100)
 		3:
 			cam.fov = lerp(cam.fov , 85.0 , fov_change * delta)
 			
-			target_speed = sprint_speed
+			target_speed = sprint_speed * (1 - weight/100)
 		0:
 			cam.fov = lerp(cam.fov , 75.0 , fov_change * delta)
 			
@@ -99,3 +129,5 @@ func _physics_process(delta : float) -> void:
 	_gravity(delta)
 	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
+	
+	

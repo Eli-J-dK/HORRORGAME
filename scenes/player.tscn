@@ -16,20 +16,24 @@ material = SubResource("StandardMaterial3D_1bvp3")
 [node name="player" type="CharacterBody3D" unique_id=1631615348]
 script = ExtResource("1_qhqgy")
 fov_change = 4.0
+weight = 80.0
 deccel = 3.0
 accel = 3.0
 base_speed = 10.0
 crouch_speed = 5.0
-sprint_speed = 15.0
+sprint_speed = 18.0
+stand_height = 2.0
+crouch_height = 1.0
 
 [node name="collision" type="CollisionShape3D" parent="." unique_id=1876669626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("CapsuleShape3D_b1pf8")
-debug_fill = false
 
 [node name="sprite" type="MeshInstance3D" parent="collision" unique_id=1510401402]
 mesh = SubResource("CapsuleMesh_b1pf8")
 
 [node name="neck" type="Node3D" parent="." unique_id=401461115]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 script = ExtResource("3_qhqgy")
 sens = 0.005
 
