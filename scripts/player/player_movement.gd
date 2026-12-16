@@ -7,14 +7,18 @@ extends CharacterBody3D
 
 var gravity : float = 9.8
 
-@export var fov_change : float
+@export_category("BS")
 
+@export var fov_change : float
+@export var fov : float
 
 @export var weight : float
 
+@export_category("Movement")
+
+var crouching : bool
 
 var accelerate : bool = false
-var deccelerate : bool = false
 @export var deccel : float
 @export var accel : float
 
@@ -23,11 +27,13 @@ var target_speed : float
 @export var crouch_speed : float
 @export var sprint_speed : float
 
+@export_category("Heights")
+
+var target_height : float
 @export var stand_height : float
 @export var crouch_height : float
 
-var crouching : bool
-var target_height : float
+var bob_freq : float
 
 var prev_state : int = 0
 
@@ -53,7 +59,6 @@ func set_height(delta : float) -> void:
 	neck.position.y = shape.height - 1.01
 	
 	collision.position.y = shape.height / 2.0
-
 
 func move_state(dir : Vector3 , _delta : float) -> int:
 	if dir && Input.is_action_pressed("crouch"):
@@ -83,41 +88,51 @@ func move_state(dir : Vector3 , _delta : float) -> int:
 		return 0
 
 
+func movement_viewing(state : int , delta : float) -> void:
+	
+	match state:
+		1:
+			cam.fov = lerp(cam.fov , fov , fov_change * delta)
+			bob_freq = 1.5
+		2:
+			cam.fov = lerp(cam.fov , fov , fov_change * delta)
+			bob_freq = 1
+		3:
+			cam.fov = lerp(cam.fov , fov+5 , fov_change * delta)
+			bob_freq = 2
+		0:
+			cam.fov = lerp(cam.fov , fov-3 , fov_change * delta)
+			bob_freq = 0
+
+
 func _movement(dir : Vector3 , state : int , delta : float) -> void:
 	
 	if prev_state != state:
 		if prev_state > state:
-			deccelerate = true
 			accelerate = false
 		elif prev_state < state:
 			accelerate = true
-			deccelerate = false
 		prev_state = state
 	
 	match state:
 		1:
-			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
-			
-			target_speed = base_speed * (1 - weight/100)
+			target_speed = base_speed
 		2:
-			cam.fov = lerp(cam.fov , 80.0 , fov_change * delta)
-			
-			target_speed = crouch_speed * (1 - weight/100)
+			target_speed = crouch_speed
 		3:
-			cam.fov = lerp(cam.fov , 85.0 , fov_change * delta)
-			
-			target_speed = sprint_speed * (1 - weight/100)
+			target_speed = sprint_speed
 		0:
-			cam.fov = lerp(cam.fov , 75.0 , fov_change * delta)
-			
 			target_speed = 0
 	
 	if accelerate:
 		velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
 		velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
-	elif deccelerate:
+	else:
 		velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
 		velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
+	
+	if velocity.x != 0 || velocity.z != 0:
+		movement_viewing(state , delta)
 	
 	move_and_slide()
 
@@ -129,5 +144,4 @@ func _physics_process(delta : float) -> void:
 	_gravity(delta)
 	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
-	
 	

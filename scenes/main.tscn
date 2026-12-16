@@ -72,16 +72,6 @@ shape = SubResource("BoxShape3D_b1pf8")
 [node name="model" type="MeshInstance3D" parent="scene items/ground/collision" unique_id=796028341]
 mesh = SubResource("BoxMesh_b1pf8")
 
-[node name="ramp" type="StaticBody3D" parent="scene items" unique_id=2133085450]
-transform = Transform3D(10, 0, 0, 0, 4.038153, -0.9148405, 0, 9.148405, 0.4038153, 0, 5.894746, 15.148151)
-physics_material_override = SubResource("PhysicsMaterial_b1pf8")
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="scene items/ramp" unique_id=1575937942]
-shape = SubResource("BoxShape3D_scsml")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="scene items/ramp/CollisionShape3D" unique_id=914707056]
-mesh = SubResource("BoxMesh_6k7d3")
-
 [node name="wall" type="StaticBody3D" parent="scene items" unique_id=1718942944]
 transform = Transform3D(10, 0, 0, 0, 5, 0, 0, 0, 1, 15.622, 6.5, 15.148)
 physics_material_override = SubResource("PhysicsMaterial_b1pf8")
