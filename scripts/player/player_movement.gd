@@ -7,14 +7,16 @@ extends CharacterBody3D
 
 var gravity : float = 9.8
 
-@export_category("BS")
+@export_category("Variables")
+
+@export_group("FOV vars")
 
 @export var fov_change : float
 @export var fov : float
 
-@export var weight : float
+@export_group("Movement vars")
 
-@export_category("Movement")
+var prev_state : int = 0
 
 var crouching : bool
 
@@ -27,15 +29,17 @@ var target_speed : float
 @export var crouch_speed : float
 @export var sprint_speed : float
 
-@export_category("Heights")
+@export_group("Height vars")
 
 var target_height : float
 @export var stand_height : float
 @export var crouch_height : float
 
-var bob_freq : float
+@export_group("Bob vars")
 
-var prev_state : int = 0
+@export var bob_freq : float
+@export var bob_amp : float
+var bob_time : float
 
 
 
@@ -45,6 +49,16 @@ func _ready() -> void:
 func _gravity(delta : float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+
+func head_bob(delta : float) -> void:
+	var target := Vector3(0 , 0.9 , 0)
+	
+	bob_time += bob_freq * velocity.length() * delta
+	
+	target.y += sin(bob_time) * bob_amp
+	target.x = sin(bob_time * 0.5) * bob_amp
+	
+	cam.transform.origin = target
 
 
 func set_height(delta : float) -> void:
@@ -59,6 +73,7 @@ func set_height(delta : float) -> void:
 	neck.position.y = shape.height - 1.01
 	
 	collision.position.y = shape.height / 2.0
+
 
 func move_state(dir : Vector3 , _delta : float) -> int:
 	if dir && Input.is_action_pressed("crouch"):
@@ -88,23 +103,6 @@ func move_state(dir : Vector3 , _delta : float) -> int:
 		return 0
 
 
-func movement_viewing(state : int , delta : float) -> void:
-	
-	match state:
-		1:
-			cam.fov = lerp(cam.fov , fov , fov_change * delta)
-			bob_freq = 1.5
-		2:
-			cam.fov = lerp(cam.fov , fov , fov_change * delta)
-			bob_freq = 1
-		3:
-			cam.fov = lerp(cam.fov , fov+5 , fov_change * delta)
-			bob_freq = 2
-		0:
-			cam.fov = lerp(cam.fov , fov-3 , fov_change * delta)
-			bob_freq = 0
-
-
 func _movement(dir : Vector3 , state : int , delta : float) -> void:
 	
 	if prev_state != state:
@@ -116,12 +114,16 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 	
 	match state:
 		1:
+			cam.fov = lerp(cam.fov , fov , fov_change * delta)
 			target_speed = base_speed
 		2:
+			cam.fov = lerp(cam.fov , fov , fov_change * delta)
 			target_speed = crouch_speed
 		3:
+			cam.fov = lerp(cam.fov , fov+5 , fov_change * delta)
 			target_speed = sprint_speed
 		0:
+			cam.fov = lerp(cam.fov , fov-5 , fov_change * delta)
 			target_speed = 0
 	
 	if accelerate:
@@ -131,8 +133,10 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 		velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
 		velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
 	
-	if velocity.x != 0 || velocity.z != 0:
-		movement_viewing(state , delta)
+	if Vector2(velocity.x , velocity.z).length() > 0.1 && is_on_floor():
+		head_bob(delta)
+	else:
+		cam.transform.origin = cam.transform.origin.lerp(Vector3(0 , 0.9 , 0) , 10*delta)
 	
 	move_and_slide()
 
@@ -144,4 +148,3 @@ func _physics_process(delta : float) -> void:
 	_gravity(delta)
 	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
-	

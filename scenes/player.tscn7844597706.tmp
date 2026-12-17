@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://uhdo8vnhim6o"]
+
+[ext_resource type="Script" uid="uid://kfxampth4347" path="res://scripts/player/player_movement.gd" id="1_qhqgy"]
+[ext_resource type="Script" uid="uid://d3iel1bwbcted" path="res://scripts/player/camera.gd" id="3_qhqgy"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_b1pf8"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_1bvp3"]
+albedo_color = Color(1, 1, 0, 1)
+metallic = 1.0
+clearcoat_enabled = true
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_b1pf8"]
+material = SubResource("StandardMaterial3D_1bvp3")
+
+[sub_resource type="BoxMesh" id="BoxMesh_b1pf8"]
+
+[node name="player" type="CharacterBody3D" unique_id=1631615348]
+script = ExtResource("1_qhqgy")
+fov_change = 4.0
+fov = 90.0
+deccel = 3.0
+accel = 3.0
+base_speed = 9.0
+crouch_speed = 3.0
+sprint_speed = 15.0
+stand_height = 2.0
+crouch_height = 1.0
+bob_freq = 0.7
+bob_amp = 0.03
+
+[node name="collision" type="CollisionShape3D" parent="." unique_id=1876669626]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_b1pf8")
+
+[node name="sprite" type="MeshInstance3D" parent="collision" unique_id=1510401402]
+mesh = SubResource("CapsuleMesh_b1pf8")
+
+[node name="neck" type="Node3D" parent="." unique_id=401461115]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
+script = ExtResource("3_qhqgy")
+sens = 0.005
+
+[node name="camera" type="Camera3D" parent="neck" unique_id=1963924525]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+fov = 80.0
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1012851986]
+transform = Transform3D(0.2994308, -0.018471532, 0, 0.018471532, 0.2994308, 0, 0, 0, 0.29999998, 0.6097686, 1.5387254, -0.8434409)
+mesh = SubResource("BoxMesh_b1pf8")
