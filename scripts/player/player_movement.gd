@@ -4,8 +4,9 @@ extends CharacterBody3D
 @onready var cam := $neck/camera
 @onready var collision := $collision
 @onready var sprite := $collision/sprite
+@onready var stam_timer := $"stamina timer"
 
-var gravity : float = 9.8
+var gravity : float = 20
 
 @export_category("Variables")
 
@@ -76,30 +77,33 @@ func set_height(delta : float) -> void:
 
 
 func move_state(dir : Vector3 , _delta : float) -> int:
-	if dir && Input.is_action_pressed("crouch"):
-		crouching = true
-		
-		set_height(_delta)
-		return 2
-	elif Input.is_action_pressed("crouch"):
-		crouching = true
-		
-		set_height(_delta)
-		return 2
-	elif dir && Input.is_action_pressed("sprint"):
-		crouching = false
-		
-		set_height(_delta)
-		return 3
-	elif dir:
-		crouching = false
-		
-		set_height(_delta)
-		return 1
+	if is_on_floor():
+		if dir && Input.is_action_pressed("crouch"):
+			crouching = true
+			
+			set_height(_delta)
+			return 2
+		elif Input.is_action_pressed("crouch"):
+			crouching = true
+			
+			set_height(_delta)
+			return 2
+		elif dir && Input.is_action_pressed("sprint"):
+			crouching = false
+			
+			set_height(_delta)
+			return 3
+		elif dir:
+			crouching = false
+			
+			set_height(_delta)
+			return 1
+		else:
+			crouching = false
+			
+			set_height(_delta)
+			return 0
 	else:
-		crouching = false
-		
-		set_height(_delta)
 		return 0
 
 
@@ -126,12 +130,21 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 			cam.fov = lerp(cam.fov , fov-5 , fov_change * delta)
 			target_speed = 0
 	
-	if accelerate:
-		velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
-		velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
-	else:
-		velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
-		velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
+	match is_on_floor():
+		true:
+			if accelerate:
+				velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
+				velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
+			else:
+				velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
+				velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
+		false:
+			if accelerate:
+				velocity.x = move_toward(velocity.x , target_speed * dir.x , accel / 7)
+				velocity.z = move_toward(velocity.z , target_speed * dir.z , accel / 7)
+			else:
+				velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel / 7)
+				velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel / 7)
 	
 	if Vector2(velocity.x , velocity.z).length() > 0.1 && is_on_floor():
 		head_bob(delta)
@@ -148,3 +161,5 @@ func _physics_process(delta : float) -> void:
 	_gravity(delta)
 	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
+	
+	stam_timer.timer()

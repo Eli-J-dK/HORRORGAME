@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://uhdo8vnhim6o"]
 
 [ext_resource type="Script" uid="uid://kfxampth4347" path="res://scripts/player/player_movement.gd" id="1_qhqgy"]
+[ext_resource type="Script" uid="uid://bi7f6jkelja1p" path="res://scripts/player/stamina.gd" id="2_qhqgy"]
 [ext_resource type="Script" uid="uid://d3iel1bwbcted" path="res://scripts/player/camera.gd" id="3_qhqgy"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_b1pf8"]
@@ -13,8 +14,6 @@ clearcoat_enabled = true
 [sub_resource type="CapsuleMesh" id="CapsuleMesh_b1pf8"]
 material = SubResource("StandardMaterial3D_1bvp3")
 
-[sub_resource type="BoxMesh" id="BoxMesh_b1pf8"]
-
 [node name="player" type="CharacterBody3D" unique_id=1631615348]
 script = ExtResource("1_qhqgy")
 fov_change = 4.0
@@ -26,8 +25,12 @@ crouch_speed = 3.0
 sprint_speed = 15.0
 stand_height = 2.0
 crouch_height = 1.0
-bob_freq = 1.5
+bob_freq = 1.0
 bob_amp = 0.03
+
+[node name="stamina timer" type="Timer" parent="." unique_id=1037128918]
+wait_time = 3.0
+script = ExtResource("2_qhqgy")
 
 [node name="collision" type="CollisionShape3D" parent="." unique_id=1876669626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
@@ -44,7 +47,3 @@ sens = 0.005
 [node name="camera" type="Camera3D" parent="neck" unique_id=1963924525]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 fov = 80.0
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="neck" unique_id=1012851986]
-transform = Transform3D(0.2994308, -0.018471532, 0, 0.018471532, 0.2994308, 0, 0, 0, 0.29999998, 0.6097686, 0.51256955, -0.6609796)
-mesh = SubResource("BoxMesh_b1pf8")
