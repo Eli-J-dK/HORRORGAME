@@ -29,8 +29,10 @@ bob_freq = 1.0
 bob_amp = 0.03
 
 [node name="stamina timer" type="Timer" parent="." unique_id=1037128918]
-wait_time = 3.0
+one_shot = true
 script = ExtResource("2_qhqgy")
+max_stam = 100.0
+stam_change = 10.0
 
 [node name="collision" type="CollisionShape3D" parent="." unique_id=1876669626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

@@ -79,25 +79,34 @@ func set_height(delta : float) -> void:
 func move_state(dir : Vector3 , _delta : float) -> int:
 	if is_on_floor():
 		if dir && Input.is_action_pressed("crouch"):
-			crouching = true
-			
-			set_height(_delta)
-			return 2
+			if stam_timer.stam_check(2 , _delta):
+				crouching = true
+				
+				set_height(_delta)
+				return 2
+			else:
+				return 2
 		elif Input.is_action_pressed("crouch"):
 			crouching = true
-			
+				
 			set_height(_delta)
 			return 2
 		elif dir && Input.is_action_pressed("sprint"):
-			crouching = false
-			
-			set_height(_delta)
-			return 3
+			if stam_timer.stam_check(3 , _delta):
+				crouching = false
+				
+				set_height(_delta)
+				return 3
+			else:
+				return 0
 		elif dir:
-			crouching = false
-			
-			set_height(_delta)
-			return 1
+			if stam_timer.stam_check(1 , _delta):
+				crouching = false
+				
+				set_height(_delta)
+				return 1
+			else:
+				return 0
 		else:
 			crouching = false
 			
@@ -161,5 +170,6 @@ func _physics_process(delta : float) -> void:
 	_gravity(delta)
 	var state : int = move_state(dir , delta)
 	_movement(dir , state , delta)
+	stam_timer.stamina(delta)
 	
-	stam_timer.timer()
+	print(stam_timer.current_stam)
