@@ -1,6 +1,6 @@
 extends Timer
 
-@onready var player = $".."
+@onready var player : CharacterBody3D = get_parent()
 
 @export var max_stam : float
 @export var stam_change : float
@@ -17,7 +17,6 @@ func _ready():
 func _on_timer_timeout() -> void:
 	print("Timer Finished")
 	can_regen = true
-	timer_started = false
 
 
 func stamina(delta : float) -> void:
@@ -29,7 +28,7 @@ func stamina(delta : float) -> void:
 	if can_regen && current_stam < max_stam:
 		current_stam += stam_change * delta
 	
-	if current_stam <= 0 && !timer_started:
+	if current_stam <= 0 && !timer_started || !timer_started && player.velocity.length() < 0.1:
 		start()
 		timer_started = true
 

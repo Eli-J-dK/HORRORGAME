@@ -80,6 +80,7 @@ func move_state(dir : Vector3 , _delta : float) -> int:
 	if is_on_floor():
 		if dir && Input.is_action_pressed("crouch"):
 			if stam_timer.stam_check(2 , _delta):
+				stam_timer.can_regen = false
 				crouching = true
 				
 				set_height(_delta)
@@ -90,9 +91,10 @@ func move_state(dir : Vector3 , _delta : float) -> int:
 			crouching = true
 				
 			set_height(_delta)
-			return 2
+			return 4
 		elif dir && Input.is_action_pressed("sprint"):
 			if stam_timer.stam_check(3 , _delta):
+				stam_timer.can_regen = false
 				crouching = false
 				
 				set_height(_delta)
@@ -101,6 +103,7 @@ func move_state(dir : Vector3 , _delta : float) -> int:
 				return 0
 		elif dir:
 			if stam_timer.stam_check(1 , _delta):
+				stam_timer.can_regen = false
 				crouching = false
 				
 				set_height(_delta)
@@ -123,6 +126,7 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 			accelerate = false
 		elif prev_state < state:
 			accelerate = true
+		
 		prev_state = state
 	
 	match state:
@@ -132,6 +136,9 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 		2:
 			cam.fov = lerp(cam.fov , fov , fov_change * delta)
 			target_speed = crouch_speed
+		4:
+			cam.fov = lerp(cam.fov , fov-5 , fov_change * delta)
+			target_speed = 0
 		3:
 			cam.fov = lerp(cam.fov , fov+5 , fov_change * delta)
 			target_speed = sprint_speed
@@ -139,21 +146,20 @@ func _movement(dir : Vector3 , state : int , delta : float) -> void:
 			cam.fov = lerp(cam.fov , fov-5 , fov_change * delta)
 			target_speed = 0
 	
-	match is_on_floor():
-		true:
-			if accelerate:
-				velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
-				velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
-			else:
-				velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
-				velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
-		false:
-			if accelerate:
-				velocity.x = move_toward(velocity.x , target_speed * dir.x , accel / 7)
-				velocity.z = move_toward(velocity.z , target_speed * dir.z , accel / 7)
-			else:
-				velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel / 7)
-				velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel / 7)
+	if is_on_floor():
+		if accelerate:
+			velocity.x = move_toward(velocity.x , target_speed * dir.x , accel)
+			velocity.z = move_toward(velocity.z , target_speed * dir.z , accel)
+		else:
+			velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel)
+			velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel)
+	else:
+		if accelerate:
+			velocity.x = move_toward(velocity.x , target_speed * dir.x , accel / 7)
+			velocity.z = move_toward(velocity.z , target_speed * dir.z , accel / 7)
+		else:
+			velocity.x = move_toward(velocity.x , target_speed * dir.x , deccel / 7)
+			velocity.z = move_toward(velocity.z , target_speed * dir.z , deccel / 7)
 	
 	if Vector2(velocity.x , velocity.z).length() > 0.1 && is_on_floor():
 		head_bob(delta)
